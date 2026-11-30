@@ -5,7 +5,7 @@ use aptos_keyless_common::input_processing::{
     circuit_config::CircuitConfig, circuit_input_signals::CircuitInputSignals,
 };
 use aptos_logger::info;
-use rand::{thread_rng, Rng};
+use rand::{rng, Rng, RngExt};
 
 /// Given a non-negative integer `x`, generate a non-negative integer `y` that satisfies `y < x`.
 /// `x` and `y` are both encoded to byte array with the most significant byte first.
@@ -17,9 +17,9 @@ fn rand_big<R: Rng>(rng: &mut R, x_bytes_be: &[u8]) -> Vec<u8> {
         .enumerate()
         .filter_map(|(idx, byte)| if byte == 0 { None } else { Some(idx) })
         .collect();
-    let diff_idx = non_zero_idxs[rng.gen_range(0..non_zero_idxs.len())]; // will be the first byte in y that's smaller than the same position in x.
+    let diff_idx = non_zero_idxs[rng.random_range(0..non_zero_idxs.len())]; // will be the first byte in y that's smaller than the same position in x.
 
-    let y_diff_byte = rng.gen_range(0..x_bytes_be[diff_idx]);
+    let y_diff_byte = rng.random_range(0..x_bytes_be[diff_idx]);
 
     let mut random_bytes = vec![0; n - (diff_idx + 1)];
     rng.fill_bytes(random_bytes.as_mut_slice());
@@ -49,19 +49,19 @@ fn bytes_le_into_limbs_le(mut bytes: Vec<u8>) -> Vec<u64> {
 /// Some special ranges get higher weight.
 fn sample_big_be<R: Rng>(rng: &mut R) -> Vec<u8> {
     let byte_len: usize = {
-        let sample = rng.gen_range(0.0..1.0);
+        let sample = rng.random_range(0.0..1.0);
         if sample < 0.2 {
-            rng.gen_range(1..9)
+            rng.random_range(1..9)
         } else if sample < 0.4 {
-            rng.gen_range(248..257)
+            rng.random_range(248..257)
         } else {
-            rng.gen_range(1..33) * 8
+            rng.random_range(1..33) * 8
         }
     };
     let mut ret: Vec<u8> = vec![0; byte_len];
     rng.fill_bytes(ret.as_mut_slice());
     if let Some(byte) = ret.first_mut() {
-        *byte = rng.gen_range(0..255) + 1;
+        *byte = rng.random_range(0..255) + 1;
     }
     ret
 }
@@ -97,7 +97,7 @@ fn common<F: FnMut() -> (Vec<u8>, Vec<u8>)>(mut a_b_provider: F, expected_output
 
 #[test]
 fn big_less_than_should_return_1_if_a_lt_b() {
-    let mut rng = thread_rng();
+    let mut rng = rng();
     common(
         || {
             let b_bytes_be = sample_big_be(&mut rng);
@@ -110,7 +110,7 @@ fn big_less_than_should_return_1_if_a_lt_b() {
 
 #[test]
 fn big_less_than_should_return_0_if_a_gt_b() {
-    let mut rng = thread_rng();
+    let mut rng = rng();
     common(
         || {
             let a_bytes_be = sample_big_be(&mut rng);
@@ -123,7 +123,7 @@ fn big_less_than_should_return_0_if_a_gt_b() {
 
 #[test]
 fn big_less_than_should_return_0_if_a_eq_b() {
-    let mut rng = thread_rng();
+    let mut rng = rng();
     common(
         || {
             let b_bytes_be = sample_big_be(&mut rng);

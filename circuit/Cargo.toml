@@ -21,16 +21,15 @@ ark-bn254 = { workspace = true }
 ark-ff = { workspace = true }
 base64 = { workspace = true }
 itertools = { workspace = true }
-num-traits = { workspace = true }
-rand = { workspace = true }
 serde_json = { workspace = true }
 sha2 = { workspace = true }
 tempfile = { workspace = true }
 
 [dev-dependencies]
+aws-lc-rs = { workspace = true }
 hex = { workspace = true }
 num-bigint = { workspace = true }
 num-modular = { version = "0.6.1", features = ["num-bigint", "num-integer", "num-traits", "std"] }
-rand_chacha = "0.3.1"
-rsa = { version = "0.9.10", features = ["sha2"] }
+rand = { workspace = true }
+rand_chacha = "0.10.0"
 tokio = { workspace = true }

@@ -1,11 +1,13 @@
 // Copyright (c) Aptos Foundation
 
 use crate::tests::types::{DefaultTestJWKKeyPair, TestJWKKeyPair};
+use anyhow::anyhow;
+use aws_lc_rs::encoding::{AsDer, Pkcs8V1Der};
+use aws_lc_rs::rsa::{KeyPair as AwsRsaKeyPair, KeySize};
+use aws_lc_rs::signature::KeyPair;
+use base64::engine::general_purpose::{STANDARD, URL_SAFE_NO_PAD};
+use base64::Engine;
 use num_bigint::BigUint;
-use rsa::pkcs1::{EncodeRsaPrivateKey, LineEnding};
-use rsa::rand_core;
-use rsa::traits::PublicKeyParts;
-use std::str::FromStr;
 
 /// A simple RSA public key representation (for testing)
 #[derive(Debug, PartialEq, Eq)]
@@ -16,27 +18,20 @@ pub struct RsaPublicKey {
 impl RsaPublicKey {
     /// Returns the modulus as a base64 string
     pub fn as_mod_b64(&self) -> String {
-        base64::encode_config(self.modulus.to_bytes_be(), base64::URL_SAFE_NO_PAD)
+        URL_SAFE_NO_PAD.encode(self.modulus.to_bytes_be())
     }
 }
 
 /// A simple RSA private key representation (for testing)
 pub struct RsaPrivateKey {
-    internal_private_key: rsa::RsaPrivateKey,
+    internal_private_key: AwsRsaKeyPair,
 }
 
 impl RsaPrivateKey {
-    /// Generates a new RSA private key with the given bit size and public exponent
-    pub fn new_with_exp<R>(
-        rng: &mut R,
-        bit_size: usize,
-        exp: &BigUint,
-    ) -> anyhow::Result<Self, anyhow::Error>
-    where
-        R: rand_core::CryptoRngCore + ?Sized,
-    {
-        let exp_rsa_type = rsa::BigUint::from_bytes_be(&exp.to_bytes_be());
-        let internal_private_key = rsa::RsaPrivateKey::new_with_exp(rng, bit_size, &exp_rsa_type)?;
+    /// Generates a new 2048-bit RSA private key (with standard public exponent 65537)
+    pub fn new_2048() -> anyhow::Result<Self> {
+        let internal_private_key = AwsRsaKeyPair::generate(KeySize::Rsa2048)
+            .map_err(|err| anyhow!("Failed to generate RSA keypair: {:?}", err))?;
         Ok(Self {
             internal_private_key,
         })
@@ -44,18 +39,25 @@ impl RsaPrivateKey {
 
     /// Returns the encoding key for this private key (for JWT signing)
     pub fn as_encoding_key(&self) -> jsonwebtoken::EncodingKey {
-        let pkcs1_pem = self
-            .internal_private_key
-            .to_pkcs1_pem(LineEnding::LF)
-            .unwrap();
-        jsonwebtoken::EncodingKey::from_rsa_pem(pkcs1_pem.as_bytes()).unwrap()
+        let pkcs8_der: Pkcs8V1Der<'static> = self.internal_private_key.as_der().unwrap();
+        let pem = format!(
+            "-----BEGIN PRIVATE KEY-----\n{}\n-----END PRIVATE KEY-----\n",
+            STANDARD.encode(pkcs8_der.as_ref())
+        );
+        jsonwebtoken::EncodingKey::from_rsa_pem(pem.as_bytes()).unwrap()
     }
 }
 
 impl From<&RsaPrivateKey> for RsaPublicKey {
     fn from(value: &RsaPrivateKey) -> Self {
         RsaPublicKey {
-            modulus: BigUint::from_bytes_be(&value.internal_private_key.n().to_bytes_be()),
+            modulus: BigUint::from_bytes_be(
+                value
+                    .internal_private_key
+                    .public_key()
+                    .modulus()
+                    .big_endian_without_leading_zero(),
+            ),
         }
     }
 }
@@ -67,8 +69,5 @@ pub fn generate_test_jwk_keypair() -> impl TestJWKKeyPair {
 
 /// Generates a test JWK keypair with the given KID
 pub fn generate_test_jwk_keypair_with_kid(kid: &str) -> impl TestJWKKeyPair {
-    let exp = BigUint::from_str("65537").unwrap();
-    let mut rng = rand_core::OsRng;
-
-    DefaultTestJWKKeyPair::new_with_kid_and_exp(&mut rng, kid, exp).unwrap()
+    DefaultTestJWKKeyPair::new_with_kid(kid).unwrap()
 }

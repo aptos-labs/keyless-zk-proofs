@@ -6,21 +6,23 @@ use aptos_keyless_common::input_processing::{
 };
 use ark_bn254::Fr;
 use ark_ff::PrimeField;
-use rand::{distributions::Alphanumeric, rngs::ThreadRng, Rng}; // 0.8
+use rand::{distr::Alphanumeric, rngs::ThreadRng, RngExt};
 use std::iter::zip;
 use std::time::Instant;
 
 fn generate_string_bodies_input() -> String {
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     let len = 13;
 
     let mut s: Vec<u8> = (0..len).map(|_| rng.sample(Alphanumeric)).collect();
 
-    let num_to_replace = rng.gen_range(0..len);
-    let to_replace: Vec<usize> = (0..num_to_replace).map(|_| rng.gen_range(0..len)).collect();
+    let num_to_replace = rng.random_range(0..len);
+    let to_replace: Vec<usize> = (0..num_to_replace)
+        .map(|_| rng.random_range(0..len))
+        .collect();
     let replace_with_escaped_quote: Vec<bool> =
-        (0..num_to_replace).map(|_| rng.gen_bool(0.5)).collect();
+        (0..num_to_replace).map(|_| rng.random_bool(0.5)).collect();
 
     for (i, should_replace_with_escaped_quote) in zip(to_replace, replace_with_escaped_quote) {
         if should_replace_with_escaped_quote && i > 0 {
@@ -272,9 +274,9 @@ fn string_bodies_test_zjma() {
 fn sum_test() {
     let circuit_handle = TestCircuitHandle::new("misc/sum_test.circom").unwrap();
 
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
-    let nums: Vec<Fr> = (0..10).map(|_| Fr::from(rng.gen::<u64>())).collect();
+    let nums: Vec<Fr> = (0..10).map(|_| Fr::from(rng.random::<u64>())).collect();
 
     let sum: Fr = nums.iter().sum();
 
@@ -296,21 +298,21 @@ fn sum_test() {
 #[test]
 fn assert_equal_if_true_test() {
     fn rand_fr(rng: &mut ThreadRng) -> Fr {
-        let bytes: [u8; 32] = rng.gen();
+        let bytes: [u8; 32] = rng.random();
         Fr::from_le_bytes_mod_order(&bytes)
     }
 
     let circuit_handle = TestCircuitHandle::new("misc/assert_equal_if_true_test.circom").unwrap();
 
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
 
     for _i in 0..256 {
-        let (nums, are_equal) = if rng.gen_bool(0.5) {
+        let (nums, are_equal) = if rng.random_bool(0.5) {
             let nums: Vec<Fr> = (0..2).map(|_| rand_fr(&mut rng)).collect();
 
             let mut are_equal = nums[0] == nums[1];
 
-            if rng.gen_bool(0.5) {
+            if rng.random_bool(0.5) {
                 are_equal = true;
             }
 
