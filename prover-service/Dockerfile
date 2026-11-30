@@ -21,9 +21,9 @@ RUN ./scripts/task.sh setup download-ceremonies-for-releases --witness-gen-type 
 # The image that is actually deployed
 FROM debian:bookworm
 
-# need libyaml, gmp, and openssl dylibs to run prover service
+# need libyaml, gmp, and openssl dylibs to run prover service; tini handles SIGTERM forwarding
 RUN apt-get update \
- && apt-get install -y libyaml-dev libgmp-dev libssl-dev curl
+ && apt-get install -y libyaml-dev libgmp-dev libssl-dev curl tini
 
 # copy prover service binary
 COPY --link --from=build_prover_service ./prover-service-bin ./prover-service-bin
@@ -36,12 +36,9 @@ COPY --link ./prover-service/config.yml ./config.yml
 
 EXPOSE 8080
 
-# Add Tini to make sure the binaries receive proper SIGTERM signals when Docker is shut down
-# note this needs the buildx tool. On e.g. arch linux it's installed separately via the 
-# docker-buildx package
+# Use Tini to make sure the binaries receive proper SIGTERM signals when Docker is shut down
 # TODO remove this after confirming with prod-eng that it is not necessary anymore
-ADD --chmod=755 https://github.com/krallin/tini/releases/download/v0.19.0/tini-amd64 /tini
-ENTRYPOINT ["/tini", "--"]
+ENTRYPOINT ["/usr/bin/tini", "--"]
 
 ENV LD_LIBRARY_PATH="./rapidsnark-libdir"
 CMD ["./prover-service-bin"]
