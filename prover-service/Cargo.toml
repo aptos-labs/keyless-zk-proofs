@@ -44,10 +44,8 @@ maplit2 = { workspace = true }
 num-bigint = { workspace = true }
 once_cell = { workspace = true }
 prometheus = { workspace = true }
-rand = { workspace = true }
 regex = { workspace = true }
 reqwest = { workspace = true }
-rsa = { workspace = true }
 rust-rapidsnark = { workspace = true }
 serde = { workspace = true }
 serde_json = { workspace = true }
@@ -60,4 +58,6 @@ uuid = { workspace = true }
 
 [dev-dependencies]
 aptos-time-service = { workspace = true, features = ["testing"] }
+aws-lc-rs = { workspace = true }
+rand = { workspace = true }
 serial_test = { workspace = true }

@@ -7,7 +7,7 @@ use aptos_keyless_common::input_processing::{
 use ark_bn254::Fr;
 use ark_ff::{BigInteger, PrimeField};
 use rand_chacha::{
-    rand_core::{RngCore as _, SeedableRng as _},
+    rand_core::{Rng as _, SeedableRng as _},
     ChaCha20Rng,
 };
 

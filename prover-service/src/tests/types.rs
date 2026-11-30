@@ -118,17 +118,10 @@ pub struct DefaultTestJWKKeyPair {
 }
 
 impl DefaultTestJWKKeyPair {
-    pub fn new_with_kid_and_exp<R>(
-        rng: &mut R,
-        kid: &str,
-        exp: num_bigint::BigUint,
-    ) -> Result<Self, anyhow::Error>
-    where
-        R: rsa::rand_core::CryptoRngCore + Sized,
-    {
+    pub fn new_with_kid(kid: &str) -> Result<Self, anyhow::Error> {
         Ok(Self {
             kid: String::from(kid),
-            private_key: RsaPrivateKey::new_with_exp(rng, 2048, &exp)?,
+            private_key: RsaPrivateKey::new_2048()?,
         })
     }
 }

@@ -5,19 +5,13 @@ use aptos_keyless_common::input_processing::{
     circuit_config::CircuitConfig, circuit_input_signals::CircuitInputSignals,
 };
 use aptos_logger::info;
+use aws_lc_rs::rand::SystemRandom;
+use aws_lc_rs::rsa::{KeyPair as RsaKeyPair, KeySize};
+use aws_lc_rs::signature::{KeyPair, RSA_PKCS1_SHA256};
 use num_bigint::BigUint;
-use num_traits::FromPrimitive;
-use rand::{thread_rng, Rng};
-use rsa::{
-    pkcs1v15::SigningKey,
-    sha2::{Digest, Sha256},
-    signature::{RandomizedSigner, SignatureEncoding},
-    traits::{PrivateKeyParts, PublicKeyParts},
-    RsaPrivateKey,
-};
+use rand::{rng, RngExt};
+use sha2::{Digest, Sha256};
 use std::convert::TryInto;
-
-const EXPONENT: u64 = 65537;
 
 #[test]
 fn rsa_verify_should_pass_with_valid_input() {
@@ -65,24 +59,23 @@ fn common<F: Fn(&mut Vec<u64>, &mut Vec<u64>, &mut Vec<u64>)>(
         .unwrap_or(1);
 
     let circuit = TestCircuitHandle::new("rsa_verify_test.circom").unwrap();
-    let mut rng = thread_rng();
-    let e = rsa::BigUint::from_u64(EXPONENT).unwrap();
+    let mut rng = rng();
+    let sys_rng = SystemRandom::new();
 
     for i in 0..num_iterations {
         info!("Iteration {i} starts. Generate RSA key pairs.");
-        let private_key =
-            RsaPrivateKey::new_with_exp(&mut rand_chacha::rand_core::OsRng, 2048, &e).unwrap();
-        info!(
-            "Key pair generated, d={:?}, n={:?}.",
-            private_key.d(),
-            private_key.n()
+        let key_pair = RsaKeyPair::generate(KeySize::Rsa2048).unwrap();
+        let modulus = BigUint::from_bytes_be(
+            key_pair
+                .public_key()
+                .modulus()
+                .big_endian_without_leading_zero(),
         );
-        let modulus = BigUint::from_bytes_be(&private_key.to_public_key().n().to_bytes_be());
+        info!("Key pair generated, n={:?}.", modulus);
         let mut modulus_limbs = modulus.to_u64_digits();
-        let signing_key = SigningKey::<Sha256>::new(private_key);
 
         info!("Generate a random message.");
-        let msg_len: usize = rng.gen_range(0..9999);
+        let msg_len: usize = rng.random_range(0..9999);
         let message: Vec<u8> = vec![0; msg_len];
 
         info!("Message generated, msg_hex={}", hex::encode(&message));
@@ -100,11 +93,11 @@ fn common<F: Fn(&mut Vec<u64>, &mut Vec<u64>, &mut Vec<u64>)>(
             .rev()
             .collect();
 
-        let signature = BigUint::from_bytes_be(
-            &signing_key
-                .sign_with_rng(&mut rand_chacha::rand_core::OsRng, message.as_slice())
-                .to_bytes(),
-        );
+        let mut signature_bytes = vec![0u8; key_pair.public_modulus_len()];
+        key_pair
+            .sign(&RSA_PKCS1_SHA256, &sys_rng, &message, &mut signature_bytes)
+            .unwrap();
+        let signature = BigUint::from_bytes_be(&signature_bytes);
         let mut signature_limbs = signature.to_u64_digits();
 
         let config = CircuitConfig::new();
@@ -127,8 +120,8 @@ fn common<F: Fn(&mut Vec<u64>, &mut Vec<u64>, &mut Vec<u64>)>(
 }
 
 fn flip_random_bit(limbs: &mut [u64]) {
-    let mut rng = thread_rng();
-    let limb_idx = rng.gen_range(0..limbs.len());
-    let bit_idx = rng.gen_range(0..64);
+    let mut rng = rng();
+    let limb_idx = rng.random_range(0..limbs.len());
+    let bit_idx = rng.random_range(0..64);
     *limbs.get_mut(limb_idx).unwrap() ^= 1_u64 << bit_idx;
 }

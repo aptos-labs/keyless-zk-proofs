@@ -95,8 +95,10 @@ fn fetch_snarkjs_vk(
 
 /// Fetches a JSON string from the given URL
 fn get_json_string_from_url(url: String) -> String {
-    let response = ureq::get(url.as_str()).call();
-    let json = response.into_json().unwrap_or_else(|error| {
+    let mut response = ureq::get(url.as_str())
+        .call()
+        .unwrap_or_else(|error| panic!("Failed to fetch URL: {}. Error: {}", url, error));
+    let json: serde_json::Value = response.body_mut().read_json().unwrap_or_else(|error| {
         panic!(
             "Failed to parse json from given URL: {}. Error: {}",
             url, error

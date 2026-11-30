@@ -6,6 +6,8 @@ use aptos_types::{
 };
 use ark_bn254::Fr;
 use ark_ff::PrimeField;
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use base64::Engine;
 use num_bigint::BigUint;
 
 /// A marker type for unpadding
@@ -53,7 +55,8 @@ pub trait FromHex {
 
 impl As64BitLimbs for RSA_JWK {
     fn as_64bit_limbs(&self) -> Vec<u64> {
-        let modulus_bytes = base64::decode_config(&self.n, base64::URL_SAFE_NO_PAD)
+        let modulus_bytes = URL_SAFE_NO_PAD
+            .decode(&self.n)
             .expect("JWK should always have a properly-encoded modulus");
         // JWKs encode modulus in big-endian order
         let modulus_biguint: BigUint = BigUint::from_bytes_be(&modulus_bytes);
