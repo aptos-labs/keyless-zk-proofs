@@ -7,7 +7,7 @@ use aptos_keyless_common::input_processing::{
 };
 use ark_bn254::Fr;
 use ark_ff::{One, Zero};
-use rand::{thread_rng, Rng};
+use rand::{rng, RngExt};
 
 fn build_array_selector_output(len: u32, start: u32, end: u32) -> Vec<u8> {
     let len = len as usize;
@@ -67,13 +67,13 @@ fn invert_binary_array_test() {
 fn elementwise_mul_test() {
     let circuit_handle = TestCircuitHandle::new("arrays/elementwise_mul_test.circom").unwrap();
 
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     for _i in 0..25 {
         let test_case_left: Vec<u64> = (0..4)
-            .map(|_| rng.gen_range(0..(u64::MAX as f64).sqrt() as u64))
+            .map(|_| rng.random_range(0..(u64::MAX as f64).sqrt() as u64))
             .collect();
         let test_case_right: Vec<u64> = (0..4)
-            .map(|_| rng.gen_range(0..(u64::MAX as f64).sqrt() as u64))
+            .map(|_| rng.random_range(0..(u64::MAX as f64).sqrt() as u64))
             .collect();
         let output: Vec<u64> = test_case_left
             .clone()
@@ -124,11 +124,11 @@ fn array_selector_test() {
 fn array_selector_test_large() {
     let circuit_handle = TestCircuitHandle::new("arrays/array_selector_test_large.circom").unwrap();
     for _i in 0..10 {
-        let mut rng = thread_rng();
+        let mut rng = rng();
 
         let out_len = 2000;
-        let start = rng.gen_range(0..2000);
-        let end = rng.gen_range(start + 1..2001);
+        let start = rng.random_range(0..2000);
+        let end = rng.random_range(start + 1..2001);
 
         let output = build_array_selector_output(out_len, start, end);
         let config = CircuitConfig::new().max_length("expected_output", out_len as usize);
@@ -353,8 +353,8 @@ fn left_array_selector_test_large() {
     let circuit_handle =
         TestCircuitHandle::new("arrays/left_array_selector_large_test.circom").unwrap();
     let out_len = 2000;
-    let mut rng = thread_rng();
-    let index = rng.gen_range(0..2000);
+    let mut rng = rng();
+    let index = rng.random_range(0..2000);
     let output = build_left_array_selector_output(out_len, index);
     let config = CircuitConfig::new().max_length("expected_output", out_len as usize);
     let circuit_input_signals = CircuitInputSignals::new()
@@ -433,8 +433,8 @@ fn right_array_selector_test_large() {
     let circuit_handle =
         TestCircuitHandle::new("arrays/right_array_selector_large_test.circom").unwrap();
     let out_len = 2000;
-    let mut rng = rand::thread_rng();
-    let index = rng.gen_range(0..2001);
+    let mut rng = rand::rng();
+    let index = rng.random_range(0..2001);
     let output = build_right_array_selector_output(out_len, index);
     let config = CircuitConfig::new().max_length("expected_output", out_len);
     let circuit_input_signals = CircuitInputSignals::new()
@@ -533,8 +533,8 @@ fn single_one_array_large_test() {
     let circuit_handle =
         TestCircuitHandle::new("arrays/single_one_array_large_test.circom").unwrap();
     let out_len = 2000;
-    let mut rng = rand::thread_rng();
-    let index = rng.gen_range(0..2001);
+    let mut rng = rand::rng();
+    let index = rng.random_range(0..2001);
     let output = build_single_one_array_output(out_len, index);
     let config = CircuitConfig::new().max_length("expected_output", out_len);
     let circuit_input_signals = CircuitInputSignals::new()
@@ -568,8 +568,8 @@ fn single_one_array_small_test() {
 #[test]
 fn select_array_value_test() {
     let circuit_handle = TestCircuitHandle::new("arrays/select_array_value_test.circom").unwrap();
-    let mut rng = rand::thread_rng();
-    let array: Vec<u8> = (0..8).map(|_| rng.gen_range(0..250)).collect();
+    let mut rng = rand::rng();
+    let array: Vec<u8> = (0..8).map(|_| rng.random_range(0..250)).collect();
 
     let in_len = array.len();
     for index in 0..in_len {
@@ -591,8 +591,8 @@ fn select_array_value_test() {
 #[should_panic]
 fn select_array_value_out_of_bounds_test() {
     let circuit_handle = TestCircuitHandle::new("arrays/select_array_value_test.circom").unwrap();
-    let mut rng = rand::thread_rng();
-    let array: Vec<u8> = (0..8).map(|_| rng.gen_range(0..250)).collect();
+    let mut rng = rand::rng();
+    let array: Vec<u8> = (0..8).map(|_| rng.random_range(0..250)).collect();
 
     let in_len = array.len();
     let index = 20;
@@ -613,8 +613,8 @@ fn select_array_value_out_of_bounds_test() {
 fn select_array_value_large_test() {
     let circuit_handle =
         TestCircuitHandle::new("arrays/select_array_value_large_test.circom").unwrap();
-    let mut rng = rand::thread_rng();
-    let input: Vec<u8> = (0..2000).map(|_| rng.gen_range(0..250)).collect();
+    let mut rng = rand::rng();
+    let input: Vec<u8> = (0..2000).map(|_| rng.random_range(0..250)).collect();
 
     let index = 1567;
     let in_len = input.len();
@@ -635,8 +635,8 @@ fn select_array_value_large_test() {
 fn select_array_value_small_test() {
     let circuit_handle =
         TestCircuitHandle::new("arrays/select_array_value_small_test.circom").unwrap();
-    let mut rng = rand::thread_rng();
-    let array: Vec<u8> = (0..1).map(|_| rng.gen_range(0..250)).collect();
+    let mut rng = rand::rng();
+    let array: Vec<u8> = (0..1).map(|_| rng.random_range(0..250)).collect();
     let index = 0;
     let in_len = array.len();
     let output = array[index];
@@ -658,8 +658,8 @@ fn select_array_value_test_wrong_index() {
     let circuit_handle = TestCircuitHandle::new("arrays/select_array_value_test.circom").unwrap();
     let out_len = 8;
     let index = 8;
-    let mut rng = rand::thread_rng();
-    let output: Vec<u8> = (0..8).map(|_| rng.gen_range(0..250)).collect();
+    let mut rng = rand::rng();
+    let output: Vec<u8> = (0..8).map(|_| rng.random_range(0..250)).collect();
 
     let config = CircuitConfig::new().max_length("expected_output", out_len as usize);
     let circuit_input_signals = CircuitInputSignals::new()
@@ -723,8 +723,8 @@ fn single_neg_one_array_large_test() {
     let circuit_handle =
         TestCircuitHandle::new("arrays/single_neg_one_array_large_test.circom").unwrap();
     let out_len = 2000;
-    let mut rng = rand::thread_rng();
-    let index = rng.gen_range(0..2001);
+    let mut rng = rand::rng();
+    let index = rng.random_range(0..2001);
     let output = build_single_neg_one_array_output(out_len, index);
     let config = CircuitConfig::new().max_length("expected_output", out_len);
     let circuit_input_signals = CircuitInputSignals::new()
@@ -1366,10 +1366,10 @@ fn assert_is_ascii_digits_test() {
         TestCircuitHandle::new("arrays/assert_is_ascii_digits_test.circom").unwrap();
     let max_input_len = 20;
 
-    let mut rng = rand::thread_rng();
-    let digits: Vec<u8> = (0..5).map(|_| rng.gen_range(0..9)).collect();
+    let mut rng = rand::rng();
+    let digits: Vec<u8> = (0..5).map(|_| rng.random_range(0..9)).collect();
     let mut input_arr = digits_to_ascii_digits(digits.to_vec());
-    let mut not_digits: Vec<u8> = (0..8 - 5).map(|_| rng.gen_range(58..250)).collect();
+    let mut not_digits: Vec<u8> = (0..8 - 5).map(|_| rng.random_range(58..250)).collect();
     input_arr.append(&mut not_digits);
 
     let len = 5; // only the first 5 entries should need to be valid digits
@@ -1390,9 +1390,9 @@ fn assert_is_ascii_digits_out_of_bounds_test() {
         TestCircuitHandle::new("arrays/assert_is_ascii_digits_test.circom").unwrap();
     let max_input_len = 20;
 
-    let mut rng = rand::thread_rng();
+    let mut rng = rand::rng();
     let len = 22;
-    let digits: Vec<u8> = (0..20).map(|_| rng.gen_range(0..9)).collect();
+    let digits: Vec<u8> = (0..20).map(|_| rng.random_range(0..9)).collect();
     let input_arr = digits_to_ascii_digits(digits.to_vec());
 
     let config = CircuitConfig::new().max_length("in", max_input_len);
@@ -1411,8 +1411,8 @@ fn assert_is_ascii_digits_max_len_test() {
     let circuit_handle =
         TestCircuitHandle::new("arrays/assert_is_ascii_digits_max_len_test.circom").unwrap();
     let max_input_len = 8;
-    let mut rng = rand::thread_rng();
-    let digits: Vec<u8> = (0..8).map(|_| rng.gen_range(0..9)).collect();
+    let mut rng = rand::rng();
+    let digits: Vec<u8> = (0..8).map(|_| rng.random_range(0..9)).collect();
     let input_arr = digits_to_ascii_digits(digits.to_vec());
     let len = input_arr.len();
     let config = CircuitConfig::new().max_length("in", max_input_len);
@@ -1431,8 +1431,8 @@ fn assert_is_ascii_digits_small_test() {
     let circuit_handle =
         TestCircuitHandle::new("arrays/assert_is_ascii_digits_test.circom").unwrap();
     let max_input_len = 20;
-    let mut rng = rand::thread_rng();
-    let digits: Vec<u8> = (0..1).map(|_| rng.gen_range(0..9)).collect();
+    let mut rng = rand::rng();
+    let digits: Vec<u8> = (0..1).map(|_| rng.random_range(0..9)).collect();
     let input_arr = digits_to_ascii_digits(digits.to_vec());
     let len = 1;
     let config = CircuitConfig::new().max_length("in", max_input_len);
@@ -1451,8 +1451,8 @@ fn assert_is_ascii_digits_large_test() {
     let circuit_handle =
         TestCircuitHandle::new("arrays/assert_is_ascii_digits_large_test.circom").unwrap();
     let max_input_len = 2000;
-    let mut rng = rand::thread_rng();
-    let digits: Vec<u8> = (0..1523).map(|_| rng.gen_range(0..9)).collect();
+    let mut rng = rand::rng();
+    let digits: Vec<u8> = (0..1523).map(|_| rng.random_range(0..9)).collect();
     let input_arr = digits_to_ascii_digits(digits.to_vec());
 
     let len = input_arr.len();
@@ -1545,8 +1545,8 @@ fn ascii_digits_to_scalar_large_test() {
     let circuit_handle =
         TestCircuitHandle::new("arrays/ascii_digits_to_scalar_large_test.circom").unwrap();
     let max_input_len = 2000;
-    // let mut rng = rand::thread_rng();
-    // let digits: Vec<u8> = (0..19).map(|_| rng.gen_range(0, 9)).collect();
+    // let mut rng = rand::rng();
+    // let digits: Vec<u8> = (0..19).map(|_| rng.random_range(0, 9)).collect();
 
     let digits = [
         2, 1, 2, 4, 7, 4, 8, 0, 1, 9, 2, 1, 8, 3, 6, 7, 4, 1, 5, 14, 41, 180, 1, 31, 47, 2, 3, 6,

@@ -2,6 +2,8 @@
 
 use crate::input_processing::encoding::{As64BitLimbs, FromB64};
 use anyhow::{anyhow, ensure, Result};
+use base64::engine::general_purpose::URL_SAFE_NO_PAD;
+use base64::Engine;
 use num_bigint::BigUint;
 use serde::{Deserialize, Serialize};
 
@@ -11,10 +13,7 @@ type RsaSignature = BigUint;
 impl FromB64 for RsaSignature {
     fn from_b64(s: &str) -> Result<Self> {
         // JWT signature is encoded in big-endian
-        Ok(BigUint::from_bytes_be(&base64::decode_config(
-            s,
-            base64::URL_SAFE_NO_PAD,
-        )?))
+        Ok(BigUint::from_bytes_be(&URL_SAFE_NO_PAD.decode(s)?))
     }
 }
 
@@ -40,7 +39,7 @@ pub struct JwtHeader {
 
 impl JwtHeader {
     pub fn from_b64url(s: &str) -> Result<Self> {
-        let bytes = base64::decode_config(s, base64::URL_SAFE_NO_PAD)?;
+        let bytes = URL_SAFE_NO_PAD.decode(s)?;
         let json = String::from_utf8(bytes)?;
         let header: JwtHeader = serde_json::from_str(&json)?;
         Ok(header)
@@ -61,7 +60,7 @@ pub struct JwtPayload {
 
 impl JwtPayload {
     pub fn from_b64(s: &str) -> Result<Self> {
-        let bytes = base64::decode_config(s, base64::URL_SAFE_NO_PAD)?;
+        let bytes = URL_SAFE_NO_PAD.decode(s)?;
         let json = String::from_utf8(bytes)?;
         let payload: JwtPayload = serde_json::from_str(&json)?;
         Ok(payload)
@@ -138,17 +137,11 @@ impl JwtParts {
     }
 
     pub fn header_decoded(&self) -> Result<String> {
-        Ok(String::from_utf8(base64::decode_config(
-            &self.header,
-            base64::URL_SAFE_NO_PAD,
-        )?)?)
+        Ok(String::from_utf8(URL_SAFE_NO_PAD.decode(&self.header)?)?)
     }
 
     pub fn payload_decoded(&self) -> Result<String> {
-        Ok(String::from_utf8(base64::decode_config(
-            &self.payload,
-            base64::URL_SAFE_NO_PAD,
-        )?)?)
+        Ok(String::from_utf8(URL_SAFE_NO_PAD.decode(&self.payload)?)?)
     }
 
     pub fn signature(&self) -> Result<RsaSignature> {

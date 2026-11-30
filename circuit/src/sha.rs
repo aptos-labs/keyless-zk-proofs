@@ -5,7 +5,7 @@ use aptos_keyless_common::input_processing::{
     circuit_config::CircuitConfig, circuit_input_signals::CircuitInputSignals, sha,
 };
 use rand_chacha::{
-    rand_core::{RngCore as _, SeedableRng as _},
+    rand_core::{Rng as _, SeedableRng as _},
     ChaCha20Rng,
 };
 use sha2::Digest;

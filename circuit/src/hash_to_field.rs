@@ -10,7 +10,7 @@ use aptos_keyless_common::input_processing::{
 };
 use ark_bn254::Fr;
 use ark_ff::Field;
-use rand::{thread_rng, Rng};
+use rand::{rng, RngExt};
 
 #[test]
 fn hash_bytes_to_field_with_len() {
@@ -35,7 +35,7 @@ component main = hash_bytes_to_field_with_len_test(__MAX_LEN__);
     // Have to save 1 scalar slot for the length.
     let max_supported_byte_len = (MAX_NUM_INPUT_SCALARS - 1) * BYTES_PACKED_PER_SCALAR;
 
-    let mut rng = thread_rng();
+    let mut rng = rng();
     let num_iterations = std::env::var("NUM_ITERATIONS")
         .unwrap_or("10".to_string())
         .parse::<usize>()
@@ -46,16 +46,16 @@ component main = hash_bytes_to_field_with_len_test(__MAX_LEN__);
     for i in 0..num_iterations {
         println!();
         println!("Iteration {} starts.", i);
-        let num_bytes_circuit_capacity: usize = rng.gen_range(1..max_supported_byte_len);
+        let num_bytes_circuit_capacity: usize = rng.random_range(1..max_supported_byte_len);
         println!("num_bytes_circuit_capacity={}", num_bytes_circuit_capacity);
         let circuit_src = circuit_src_template.replace(
             "__MAX_LEN__",
             num_bytes_circuit_capacity.to_string().as_str(),
         );
         let circuit = TestCircuitHandle::new_from_str(circuit_src.as_str()).unwrap();
-        let input_len = rng.gen_range(0..num_bytes_circuit_capacity + 1);
+        let input_len = rng.random_range(0..num_bytes_circuit_capacity + 1);
         println!("input_len={}", input_len);
-        let msg: Vec<u8> = (0..input_len).map(|_| rng.gen()).collect();
+        let msg: Vec<u8> = (0..input_len).map(|_| rng.random()).collect();
         let expected_output =
             pad_and_hash_bytes_with_len(msg.as_slice(), num_bytes_circuit_capacity).unwrap();
         println!("expected_output={}", expected_output);
@@ -99,7 +99,7 @@ component main = Hash64BitLimbsToFieldWithLenTest(__MAX_LEN__);
     // Have to save 1 scalar slot for the length.
     let max_supported_limb_len = (MAX_NUM_INPUT_SCALARS - 1) * LIMBS_PACKED_PER_SCALAR;
 
-    let mut rng = thread_rng();
+    let mut rng = rng();
     let num_iterations = std::env::var("NUM_ITERATIONS")
         .unwrap_or("10".to_string())
         .parse::<usize>()
@@ -110,16 +110,16 @@ component main = Hash64BitLimbsToFieldWithLenTest(__MAX_LEN__);
     for i in 0..num_iterations {
         println!();
         println!("Iteration {} starts.", i);
-        let num_limbs_circuit_capacity: usize = rng.gen_range(1..max_supported_limb_len);
+        let num_limbs_circuit_capacity: usize = rng.random_range(1..max_supported_limb_len);
         println!("num_limbs_circuit_capacity={}", num_limbs_circuit_capacity);
         let circuit_src = circuit_src_template.replace(
             "__MAX_LEN__",
             num_limbs_circuit_capacity.to_string().as_str(),
         );
         let circuit = TestCircuitHandle::new_from_str(circuit_src.as_str()).unwrap();
-        let input_len = rng.gen_range(0..num_limbs_circuit_capacity + 1);
+        let input_len = rng.random_range(0..num_limbs_circuit_capacity + 1);
         println!("input_len={}", input_len);
-        let limbs: Vec<u64> = (0..input_len).map(|_| rng.gen()).collect();
+        let limbs: Vec<u64> = (0..input_len).map(|_| rng.random()).collect();
         let expected_output =
             pad_and_hash_limbs_with_len(limbs.as_slice(), num_limbs_circuit_capacity).unwrap();
         println!("expected_output={}", expected_output);
@@ -138,7 +138,7 @@ component main = Hash64BitLimbsToFieldWithLenTest(__MAX_LEN__);
 
 #[test]
 fn assert_is_64bit_limbs_should_pass_with_valid_limbs() {
-    let mut rng = thread_rng();
+    let mut rng = rng();
     let circuit_src_template = r#"
 pragma circom 2.2.2;
 include "helpers/packing/AssertIs64BitLimbs.circom";
@@ -151,7 +151,7 @@ component main = AssertIs64BitLimbs(__NUM_LIMBS__);
         let circuit_src =
             circuit_src_template.replace("__NUM_LIMBS__", num_limbs.to_string().as_str());
         let circuit = TestCircuitHandle::new_from_str(circuit_src.as_str()).unwrap();
-        let limbs: Vec<u64> = (0..num_limbs).map(|_| rng.gen()).collect();
+        let limbs: Vec<u64> = (0..num_limbs).map(|_| rng.random()).collect();
         let config = CircuitConfig::new().max_length("in", num_limbs);
         let circuit_input_signals = CircuitInputSignals::new()
             .limbs_input("in", limbs.as_slice())

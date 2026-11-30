@@ -16,8 +16,8 @@ use aptos_keyless_common::input_processing::encoding::AsFr;
 use aptos_types::jwks::rsa::RSA_JWK;
 use bytes::Bytes;
 use http_body_util::{BodyExt, Full};
-use rand::prelude::ThreadRng;
-use rand::{thread_rng, Rng};
+use rand::rngs::ThreadRng;
+use rand::{rng, RngExt};
 use rust_rapidsnark::FullProver;
 use serial_test::serial;
 use std::collections::HashMap;
@@ -370,8 +370,8 @@ async fn convert_prove_and_verify(testcase: &ProofTestCase) -> Result<(), anyhow
 /// Generates a new Ed25519 keypair (for signing training wheels signatures)
 fn generate_ed25519_keypair() -> (Ed25519PrivateKey, Ed25519PublicKey) {
     // Generate a new Ed25519 keypair
-    let mut rng: ThreadRng = thread_rng();
-    let seed: [u8; 32] = rng.gen();
+    let mut rng: ThreadRng = rng();
+    let seed: [u8; 32] = rng.random();
     let private_key = Ed25519PrivateKey::try_from(seed.as_slice()).unwrap();
     let public_key = private_key.public_key();
 
