@@ -31,6 +31,6 @@
   "overrides": {
     "bfj": "^9.1.4",
     "glob": "^14.0.6",
-    "minimatch": "^11.0.9"
+    "minimatch": "^11.0.10"
   }
 }
